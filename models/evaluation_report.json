@@ -1,0 +1,154 @@
+{
+  "dataset_metadata": {
+    "source": "data/cleaned_healthcare_data.csv",
+    "total_records": 208,
+    "temporal_range_weeks": [
+      1,
+      52
+    ],
+    "departments": [
+      "ICU",
+      "emergency",
+      "general_medicine",
+      "surgery"
+    ],
+    "train_records": 160,
+    "test_records": 48
+  },
+  "machine_learning_models": {
+    "demand_forecaster": {
+      "algorithm": "Ridge Regression (alpha=1.5) with temporal lags and harmonic seasonal terms",
+      "target_variable": "patients_admitted (week t+1)",
+      "train_mae": 1.64,
+      "train_rmse": 2.074,
+      "train_r2": 0.047,
+      "test_mae": 1.77,
+      "test_rmse": 2.211,
+      "test_r2": -0.104
+    },
+    "operational_occupancy_predictor": {
+      "algorithm": "Multivariate Ridge Regression (alpha=1.0)",
+      "target_variable": "max_occupancy (weekly peak beds)",
+      "train_mae": 1.078,
+      "train_rmse": 1.374,
+      "train_r2": 0.726,
+      "test_mae": 1.405,
+      "test_rmse": 1.868,
+      "test_r2": 0.532
+    },
+    "anomaly_detector": {
+      "algorithm": "Isolation Forest (contamination=0.08) + Departmental Z-Scores",
+      "input_features": [
+        "patients_admitted",
+        "max_occupancy",
+        "avg_stay",
+        "avg_satisfaction"
+      ],
+      "total_anomalies_detected": 17,
+      "anomaly_rate_pct": 8.17,
+      "mean_anomaly_score": 0.261
+    }
+  },
+  "rule_based_decisions": {
+    "risk_engine": {
+      "methodology": "Explainable 0-100 Multi-Factor Weighted Scoring Engine",
+      "weights": {
+        "occupancy_pressure": "35%",
+        "admission_volume": "25%",
+        "staffing_tier_surge": "20%",
+        "stay_duration_load": "10%",
+        "satisfaction_friction": "10%"
+      },
+      "category_distribution": {
+        "MODERATE": 108,
+        "CRITICAL": 41,
+        "LOW": 33,
+        "HIGH": 26
+      },
+      "mean_operational_risk_score": 57.63,
+      "max_operational_risk_score": 90.2
+    },
+    "operational_threshold_triggers": {
+      "bed_ceiling_saturation_events_14_beds": 50,
+      "near_capacity_warnings_13_beds": 96,
+      "tier_2_surge_staffing_activations": 68
+    }
+  },
+  "optimization_results": {
+    "methodology": "Constrained Cross-Departmental Staff Float & Capacity Balancing",
+    "weeks_with_staffing_deficits": 42,
+    "total_internal_floats_facilitated": 18,
+    "total_on_call_reserve_activations": 50,
+    "internal_mitigation_ratio_pct": 26.5
+  },
+  "demonstration_case_week_10": {
+    "emergency_explanation": {
+      "service": "emergency",
+      "week": 10,
+      "risk_category": "CRITICAL",
+      "operational_risk_score": 83.8,
+      "summary_narrative": "EMERGENCY is classified as [CRITICAL] risk with an Operational Pressure Score of 83.8/100 in Week 10. Bed capacity is at 100% saturation (14/14 occupied beds). Patient volume (7) triggered mandatory Tier 2 surge staffing. Admissions are +38.4% above the departmental historical norm (5.1). Average length of stay (8.6 days) is +1.51 days above normal.",
+      "key_drivers": [
+        "Bed capacity is at 100% saturation (14/14 occupied beds).",
+        "Patient volume (7) triggered mandatory Tier 2 surge staffing.",
+        "Admissions are +38.4% above the departmental historical norm (5.1).",
+        "Average length of stay (8.6 days) is +1.51 days above normal."
+      ],
+      "actual_metrics": {
+        "patients_admitted": 7,
+        "historical_mean_admissions": 5.06,
+        "max_occupancy": 14,
+        "capacity_ceiling": 14,
+        "avg_stay": 8.57,
+        "historical_mean_stay": 7.06,
+        "staff_count": 39,
+        "recommended_staff_tier": 2.0,
+        "avg_satisfaction": 79.43
+      },
+      "score_breakdown": {
+        "occupancy_pts": 35.0,
+        "admissions_pts": 17.5,
+        "staffing_pts": 20.0,
+        "stay_pts": 6.12,
+        "satisfaction_pts": 5.14
+      }
+    },
+    "sample_recommendations": [
+      {
+        "recommendation_id": "REC-STF-RES-10-emergency",
+        "affected_department": "emergency",
+        "affected_week": 10,
+        "category": "STAFFING_ESCALATION",
+        "severity": "CRITICAL",
+        "reason": "Hospital-wide staffing buffer exhausted; emergency in surge tier.",
+        "supporting_data": {
+          "unit": "emergency",
+          "action_type": "ON_CALL_ACTIVATION"
+        },
+        "suggested_action": "Activate 1 on-call reserve shift for emergency."
+      },
+      {
+        "recommendation_id": "REC-CAP-WARN-10-ICU",
+        "affected_department": "ICU",
+        "affected_week": 10,
+        "category": "CAPACITY_ALERT",
+        "severity": "HIGH",
+        "reason": "ICU is operating near maximum capacity (13/14 beds).",
+        "supporting_data": {
+          "peak_occupancy": 13,
+          "capacity_ceiling": 14
+        },
+        "suggested_action": "Alert bed management coordinator to hold 2 emergency reserve beds in ICU."
+      }
+    ],
+    "optimization_allocation": [
+      {
+        "action": "ACTIVATE_ON_CALL_RESERVE",
+        "from_department": "ON_CALL_RESERVE_POOL",
+        "to_department": "emergency",
+        "units": 1,
+        "justification": "No internal department has surplus buffer. Activate 1 on-call reserve shift for emergency to satisfy tier 2 staffing requirements."
+      }
+    ]
+  }
+}
